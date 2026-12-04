@@ -139,19 +139,18 @@ async function boot() {
 function start() {
   try { localStorage.setItem('prof-code-' + COURSE_ID, code); } catch (e) {}
   app.innerHTML = `<nav class="rail" id="rail"></nav><main id="main"></main><div class="notes" id="notes" hidden></div>
-  <footer><button id="prev">← Étape précédente</button><button class="primary" id="act"></button><button id="next">Étape suivante →</button>
+  <footer><button id="prev" title="Reculer d'un pas (touche ←)">← Retour</button><button class="primary" id="act" title="Avancer d'un pas (touche →)">Avant →</button>
   <span class="info" id="info"></span><span class="sp"></span><span class="info">Séance <b>${code}</b> · <span id="cnt">0</span> connectés</span>
   <button id="nt">Notes (N)</button><button id="stop">Terminer la séance</button></footer>`;
   B.onCount(code, (n) => { count = n; const c = document.getElementById('cnt'); if (c) c.textContent = n; const c2 = document.getElementById('cnt2'); if (c2) c2.textContent = n; });
   B.onState(code, (s) => { if (!s) { ended(); return; } state = s; syncSubs(); render(); });
-  document.getElementById('prev').onclick = () => goStep(state.step - 1);
-  document.getElementById('next').onclick = () => goStep(state.step + 1);
+  document.getElementById('prev').onclick = () => back();
   document.getElementById('nt').onclick = toggleNotes;
   document.getElementById('stop').onclick = stopAsk;
   document.addEventListener('keydown', (e) => {
     if (e.target.closest('input,textarea,select')) return;
-    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); const a = document.getElementById('act'); if (a) a.hidden ? goStep(state.step + 1) : a.click(); }
-    if (e.key === 'ArrowLeft') back();
+    if (['ArrowRight', ' ', 'PageDown', 'ArrowDown'].includes(e.key)) { e.preventDefault(); const a = document.getElementById('act'); if (a) a.click(); }
+    if (['ArrowLeft', 'PageUp', 'ArrowUp'].includes(e.key)) { e.preventDefault(); back(); }
     if (e.key.toLowerCase() === 'n') toggleNotes();
   });
 }
@@ -164,17 +163,39 @@ function stopAsk() {
 }
 function ended() { clearInterval(tick); state = null; Object.keys(subs).forEach((k) => { subs[k](); delete subs[k]; }); app.innerHTML = `<div class="start"><img src="img/logo.png" alt="formaScience"><h1 class="title">Séance terminée</h1><p>Toutes les réponses ont été effacées.</p><button onclick="location.reload()">Nouvelle séance</button></div>`; }
 
+/* Retour d'UN pas : diapo, animation ou phase de l'activité en cours ; sinon fin de l'activité précédente */
 function back() {
-  const st = S[state.step];
-  if (st.kind === 'escape' && state.phase === 'review' && (state.k || 0) > 0) { set({ k: state.k - 1 }); return; }
-  if (st.kind === 'explain' && ((state.k || 0) > 0 || (state.sub || 0) > 0)) {
-    if ((state.k || 0) > 0) set({ k: state.k - 1 }); else { const p = st.slides[state.sub - 1]; set({ sub: state.sub - 1, k: p.anim ? ANIMS[p.anim].caps.length - 1 : 0 }); }
-  } else goStep(state.step - 1);
+  if (!state) return;
+  const st = S[state.step], ph = state.phase, k = state.k || 0;
+  if (st.kind === 'explain' && (k > 0 || (state.sub || 0) > 0)) {
+    if (k > 0) set({ k: k - 1 }); else { const p = st.slides[state.sub - 1]; set({ sub: state.sub - 1, k: p.anim ? ANIMS[p.anim].caps.length - 1 : 0 }); }
+    return;
+  }
+  const until = st.seconds ? B.now() + st.seconds * 1000 : null;
+  const steps = {
+    tqcm: { open: { phase: 'ready', qStart: null }, results: { phase: 'open', qStart: B.now() }, reveal: { phase: 'results' } },
+    lightning: { open: { phase: 'ready', qStart: null }, reveal: { phase: 'ready', qStart: null } },
+    tap: { results: { phase: 'open' }, reveal: { phase: 'results' } },
+    classify: { reveal: { phase: 'open', until } },
+    case: { c2: { phase: 'c1' }, c3: { phase: 'c2' }, reveal: { phase: 'c3' } },
+    escape: { open: { phase: 'intro', qStart: null }, board: { phase: 'open' }, debrief: { phase: 'board' }, review: k > 0 ? { k: k - 1 } : { phase: 'debrief' } },
+  };
+  const p = (steps[st.kind] || {})[ph];
+  if (p) { set(p); return; }
+  goStep(state.step - 1, true);
 }
-function goStep(i) {
+/* atEnd : on arrive sur la dernière phase de l'activité (utilisé par « Retour ») */
+function goStep(i, atEnd) {
   if (i < 0 || i >= S.length) return;
   const st = S[i];
-  B.setState(code, { step: i, phase: initPhase(st.kind), qi: 0, sub: 0, k: 0, until: st.kind === 'classify' && st.seconds ? B.now() + st.seconds * 1000 : null, qStart: null, board: null });
+  const p = { step: i, phase: initPhase(st.kind), qi: 0, sub: 0, k: 0, until: st.kind === 'classify' && st.seconds ? B.now() + st.seconds * 1000 : null, qStart: null, board: null };
+  if (atEnd) {
+    p.until = null;
+    if (st.kind === 'explain') { const n = st.slides.length - 1, last = st.slides[n]; p.sub = n; p.k = last.anim ? ANIMS[last.anim].caps.length - 1 : 0; }
+    const endPh = { tqcm: 'reveal', lightning: 'reveal', tap: 'reveal', classify: 'reveal', case: 'reveal', escape: 'board' }[st.kind];
+    if (endPh) p.phase = endPh;
+  }
+  B.setState(code, p);
 }
 const set = (p) => B.setState(code, p);
 
@@ -204,8 +225,6 @@ function render() {
   const done = S.slice(0, i).reduce((a, s) => a + s.min, 0), tot = S.reduce((a, s) => a + s.min, 0);
   document.getElementById('info').textContent = `Étape ${i + 1}/${S.length} · ${done}→${done + st.min} min sur ${tot}`;
   document.getElementById('prev').disabled = i === 0;
-  document.getElementById('prev').onclick = () => goStep(i - 1);
-  document.getElementById('next').disabled = i === S.length - 1;
   const n = document.getElementById('notes'); n.hidden = !showNotes;
   const sn = st.kind === 'explain' ? (st.slides[state.sub || 0].notes || []) : [];
   n.innerHTML = `<h3>Notes du prof · ${st.min} min</h3><ul>${[...sn, ...(st.notes || [])].map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
@@ -213,8 +232,9 @@ function render() {
   const act = document.getElementById('act');
   document.getElementById('main').classList.toggle('bigtxt', (C.bigParts || []).includes(st.part) || st.kind === 'tqcm');
   const a = R[st.kind](st, document.getElementById('main'));
-  if (a) { act.hidden = false; act.textContent = a[0] + ' →'; act.onclick = a[1]; }
-  else { act.hidden = true; act.onclick = () => goStep(i + 1); }
+  if (a) { act.textContent = 'Avant : ' + a[0] + ' →'; act.onclick = a[1]; }
+  else { act.textContent = 'Avant →'; act.onclick = () => goStep(i + 1); }
+  act.disabled = !a && i === S.length - 1;
 }
 const head = (st, eyebrow) => `<span class="eyebrow">${esc(eyebrow || st.eyebrow || C.parts[st.part])}</span><h1 class="title">${esc(st.title)}</h1>`;
 const nAns = (k) => `<span class="wait"><b class="counter">${vals(k).length}</b> réponse(s) · <span id="cnt2">${count}</span> connectés</span>`;
