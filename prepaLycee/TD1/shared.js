@@ -18,6 +18,57 @@ function loadCourse(id) {
 function applyTheme(t) { if (!t) return; const r = document.documentElement; Object.entries(t).forEach(([k, v]) => r.style.setProperty(k, v)); r.style.colorScheme = 'light'; }
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const choicesOf = (st) => st.choices || [['A', 'Active'], ['R', 'Réprime']];
+/* Flash plein écran « Temps écoulé ! » (une seule fois par chrono) */
+const flashDone = new Set();
+function flashEnd(key) {
+  if (key && flashDone.has(key)) return; if (key) flashDone.add(key);
+  const f = document.createElement('div'); f.className = 'flash-end'; f.innerHTML = '<span>Temps écoulé !</span>';
+  document.body.appendChild(f); setTimeout(() => f.remove(), 2200);
+}
+/* Animation de fin : une kinésine souriante porte une vésicule sur un microtubule ; arrivée à la membrane, la vésicule libère « MERCI ! » */
+function figMerciCell() {
+  const css = `<style>
+    .mk-walk{transform:translateX(560px);animation:mkwalk 5s linear both}
+    @keyframes mkwalk{from{transform:translateX(0)}to{transform:translateX(560px)}}
+    .mk-leg1{transform-box:fill-box;transform-origin:top center;animation:mkleg .5s ease-in-out infinite alternate}
+    .mk-leg2{transform-box:fill-box;transform-origin:top center;animation:mkleg .5s ease-in-out infinite alternate-reverse}
+    @keyframes mkleg{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
+    .mk-ves{opacity:1;animation:mkves 5.6s linear both}
+    @keyframes mkves{0%,88%{opacity:1}100%{opacity:0}}
+    .mk-let{opacity:1;animation:mklet .7s cubic-bezier(.2,.8,.2,1.4) both;transform-box:fill-box;transform-origin:center}
+    @keyframes mklet{from{opacity:0;transform:translate(-30px,40px) scale(.2)}to{opacity:1;transform:none}}
+    .mk-conf{opacity:1;animation:mkconf .8s ease-out both}
+    @keyframes mkconf{from{opacity:0;transform:scale(0)}to{opacity:1;transform:none}}
+    .mk-conf{transform-box:fill-box;transform-origin:center}
+    @media (prefers-reduced-motion:reduce){.mk-walk,.mk-leg1,.mk-leg2,.mk-ves,.mk-let,.mk-conf{animation:none}}
+  </style>`;
+  let s = css;
+  // membrane plasmique à droite (bicouche) et cytosol
+  s += `<rect x="760" y="0" width="140" height="360" fill="#eef0e9"/>`;
+  for (let y = 10; y < 360; y += 18) s += `<circle cx="770" cy="${y}" r="6" fill="#c2a594"/><circle cx="800" cy="${y}" r="6" fill="#c2a594"/><path d="M776 ${y} H794" stroke="#e8d5c9" stroke-width="3"/>`;
+  s += T(853, 30, 'membrane', { fs: 12, fill: K.mute });
+  // microtubule
+  s += `<rect x="20" y="268" width="740" height="22" rx="11" fill="#a6ab99"/>`;
+  for (let x = 30; x < 760; x += 22) s += `<circle cx="${x}" cy="279" r="8" fill="${(x / 22) % 2 < 1 ? '#8e9481' : '#b7bca9'}"/>`;
+  s += T(40, 320, 'microtubule  (−)', { fs: 13, fill: K.mute, a: 'start' }) + T(740, 320, '(+)', { fs: 13, fill: K.mute, a: 'end' });
+  // lettres libérées par exocytose, après l'arrivée
+  const L = ['M', 'E', 'R', 'C', 'I', '!'], cols = ['#a3451a', '#c2a05a', '#9a71a9', '#2f5e88', '#7f9f52', '#a3451a'];
+  L.forEach((c, i) => { s += `<text class="mk-let" style="animation-delay:${(5.3 + i * 0.18).toFixed(2)}s" x="${300 + i * 72}" y="${110 + (i % 2) * 18}" font-size="64" font-weight="700" fill="${cols[i]}" text-anchor="middle" font-family="Poppins,sans-serif">${c}</text>`; });
+  [[260, 50, '#c2a05a'], [720, 60, '#7f9f52'], [240, 180, '#9a71a9'], [700, 190, '#2f5e88'], [480, 40, '#a3451a']].forEach(([x, y, c], i) => { s += `<circle class="mk-conf" style="animation-delay:${(6.3 + i * 0.1).toFixed(2)}s" cx="${x}" cy="${y}" r="${7 + (i % 3) * 3}" fill="${c}"/>`; });
+  // kinésine + vésicule (se déplace vers le (+))
+  s += `<g class="mk-walk"><g transform="translate(150 0)">
+    <g class="mk-ves"><circle cx="0" cy="120" r="56" fill="#f3e6dc" stroke="#c2a594" stroke-width="8"/>
+      <circle cx="-18" cy="108" r="8" fill="#a3451a" opacity=".7"/><circle cx="14" cy="132" r="7" fill="#2f5e88" opacity=".7"/><circle cx="16" cy="100" r="6" fill="#7f9f52" opacity=".7"/></g>
+    <path d="M0 176 V214" stroke="#2b3742" stroke-width="5"/>
+    <ellipse cx="0" cy="226" rx="34" ry="20" fill="#2b3742"/>
+    <circle cx="-11" cy="222" r="5" fill="#fff"/><circle cx="11" cy="222" r="5" fill="#fff"/><circle cx="-10" cy="223" r="2.5" fill="#2b3742"/><circle cx="12" cy="223" r="2.5" fill="#2b3742"/>
+    <path d="M-10 233 Q0 240 10 233" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <g class="mk-leg1"><path d="M-10 244 L-18 266" stroke="#2b3742" stroke-width="7" stroke-linecap="round"/></g>
+    <g class="mk-leg2"><path d="M10 244 L18 266" stroke="#2b3742" stroke-width="7" stroke-linecap="round"/></g>
+    ${T(0, 345, 'kinésine', { fs: 13, fw: 700 })}
+  </g></g>`;
+  return svgWrap('0 0 900 360', s);
+}
 const fmtT = (ms) => { const t = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 const inZone = (st, p) => { const [x1, y1, x2, y2] = st.zone; return p.x >= x1 && p.x <= x2 && p.y >= y1 && p.y <= y2; };

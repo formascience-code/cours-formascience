@@ -54,6 +54,7 @@ main{flex:1;width:100%;max-width:520px;margin:0 auto;padding:16px max(16px,env(s
 .word span{width:26px;height:32px;border-bottom:3px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:18px}
 .word span.on{border-color:var(--ok);color:var(--ok)}
 .tbl{font-size:12px}
+.opt.big{font-size:16px;padding:13px 14px}
 </style>
 </head>
 <body>
@@ -125,6 +126,7 @@ V.explain = (st) => {
   if (sl.table) { M.innerHTML = `<span class="eyebrow">À connaître par cœur</span><p class="q">${esc(sl.t)}</p>${renderTable(sl.table)}${sl.memo ? `<div class="memo">${sl.memo.map((x) => `<span>${esc(x)}</span>`).join('')}</div>` : ''}`; return; }
   M.innerHTML = `<div class="done"><div class="big">✎</div><b>Écoute</b><span>${esc(sl.t)}</span><span>${esc(C.listen || 'Complète ton document étudiant : la prochaine question arrive.')}</span></div>`;
 };
+V.thanks = (st) => { const t = myTeam(); M.innerHTML = (t ? teamTop(t) : '') + doneScreen('Merci !', C.bye || 'Bonnes révisions !'); };
 V.end = () => { M.innerHTML = doneScreen('Merci !', C.bye || 'Révise avec ton document étudiant et la fiche de permanence du Ch5.'); };
 V.cloud = (st, k) => {
   if (store.get(k)) { M.innerHTML = doneScreen('Mot envoyé', "Il apparaît dans le nuage à l'écran."); return; }
@@ -192,9 +194,12 @@ V.classify = (st, k) => {
   }
   if (mine || ph !== 'open') { M.innerHTML = doneScreen(mine ? 'Réponses envoyées' : 'Réponses fermées'); return; }
   const c = st.items.map(() => null);
-  M.innerHTML = `<p class="q">${esc(st.q)}</p>${st.items.map(([t], i) => `<div class="pair"><b>${esc(t)}</b><div class="seg2 ${st.choices ? 'neu' : ''}" data-i="${i}">${choicesOf(st).map((c, j) => `<button data-v="${c[0]}" class="c${j}">${esc(c[1])}</button>`).join('')}</div></div>`).join('')}<button class="send" id="go" disabled>Envoyer</button>`;
+  const left = () => (state.until ? state.until - B.now() : 1);
+  if (left() <= 0) { M.innerHTML = doneScreen('Temps écoulé', "Regarde l'écran"); return; }
+  M.innerHTML = `${state.until ? `<div class="esc-bar" style="position:sticky;top:0;z-index:2"><span>Temps restant</span><span class="timer" id="tm"></span><span></span></div>` : ''}<p class="q">${esc(st.q)}</p>${st.items.map(([t], i) => `<div class="pair"><b>${esc(t)}</b><div class="seg2 ${st.choices ? 'neu' : ''}" data-i="${i}">${choicesOf(st).map((c, j) => `<button data-v="${c[0]}" class="c${j}">${esc(c[1])}</button>`).join('')}</div></div>`).join('')}<button class="send" id="go" disabled>Envoyer</button>`;
   M.querySelectorAll('.seg2').forEach((g2) => g2.querySelectorAll('button').forEach((b) => b.onclick = () => { c[+g2.dataset.i] = b.dataset.v; g2.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); document.getElementById('go').disabled = c.some((x) => !x); }));
   document.getElementById('go').onclick = () => send(k, { c });
+  if (state.until) { const up = () => { const e = document.getElementById('tm'); const l = left(); if (e) e.textContent = fmtT(l); if (l <= 0) { clearInterval(tick); flashEnd('c' + state.step + state.until); if (c.some((x) => x)) send(k, { c: c.map((x) => x || '') }); else M.innerHTML = doneScreen('Temps écoulé', "Regarde l'écran"); } }; up(); tick = setInterval(up, 500); }
 };
 V.peer = (st, k) => {
   const ph = state.phase, r = ph === 'r1' ? 'r1' : 'r2';
@@ -247,14 +252,14 @@ const normCode = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
 V.escape = (st, k) => {
   const ph = state.phase, N = st.rooms.length;
   let me = store.get(k + 'me');
-  const save = () => { store.set(k + 'me', me); B.submit(code, k, { t: (myTeam() || {}).id || null, n: me.n, r: me.r, room: me.room, pen: me.pen, err: me.err, hint: me.hint, end: me.end || null }).catch(() => {}); };
+  const save = () => { store.set(k + 'me', me); B.submit(code, k, { t: (myTeam() || {}).id || null, n: me.n, r: me.r, room: me.room, pen: me.pen, err: me.err, hint: me.hint, skip: me.skip || [], end: me.end || null }).catch(() => {}); };
   const routeOf = (id) => st.routes.find((r) => r.id === id);
   const roomOf = (j) => { const r = st.rooms[j]; return Object.assign({}, r, (r.by && r.by[me.r]) || {}); };
   const left = () => state.qStart ? state.qStart + st.minutes * 60000 - B.now() : st.minutes * 60000;
   if (!me && st.assign) {
     const tm = myTeam(); if (!tm) { teamPicker("Choisissez d'abord votre équipe", () => V.escape(st, k)); return; }
     const ix = Math.max(0, (C.teams || []).findIndex((x) => x.id === tm.id));
-    me = { n: tm.n, r: st.routes[ix % st.routes.length].id, room: 0, pen: 0, err: Array(N).fill(0), hint: Array(N).fill(false), end: null, flash: null }; save();
+    me = { n: tm.n, r: st.routes[ix % st.routes.length].id, room: 0, pen: 0, err: Array(N).fill(0), hint: Array(N).fill(false), skip: Array(N).fill(false), end: null, flash: null }; save();
   }
   if (!me) {
     let pick = null;
@@ -282,11 +287,11 @@ V.escape = (st, k) => {
   if (me.end) { M.innerHTML = top + word + `<div class="done"><div class="big">✓</div><b>Vous êtes sortis !</b><span>Temps : ${fmtT(me.end)} + ${me.pen} s de pénalités</span><span>Regardez le classement à l'écran.</span></div>`; return; }
   if (ph !== 'open' || left() <= 0) { M.innerHTML = top + word + `<div class="done"><div class="big">⌛</div><b>${ph === 'open' ? 'Temps écoulé' : 'Jeu terminé'}</b><span>Vous étiez à la salle ${me.room + 1} / ${N}.</span><span>Regardez l'écran.</span></div>`; return; }
   const bar = `<div class="esc-bar"><span>${me.room >= N ? 'Sortie' : `Salle ${me.room + 1} / ${N}`}</span><span class="timer" id="tm"></span><span>${me.pen ? '+' + me.pen + ' s' : ''}</span></div>`;
-  const up = () => { const e = document.getElementById('tm'); if (e) e.textContent = fmtT(left()); if (left() <= 0) { clearInterval(tick); sig = ''; render(); } };
+  const up = () => { const e = document.getElementById('tm'); if (e) e.textContent = fmtT(left()); if (left() <= 0) { clearInterval(tick); flashEnd('e' + state.step + state.qStart); sig = ''; render(); } };
   if (me.flash !== null && me.flash !== undefined) {
-    const r0 = roomOf(me.flash);
-    M.innerHTML = top + bar + `<div class="fb good"><b>Salle ${me.flash + 1} réussie !</b> ${r0.win ? esc(r0.win) : ''}</div><p class="hint">Lettre gagnée : <b style="font-size:22px;color:var(--ink)">${esc(st.word[me.flash])}</b></p>${word}<button class="send" id="nx">${me.room >= N ? 'Vers la sortie' : 'Salle suivante'}</button>`;
-    document.getElementById('nx').onclick = () => { me.flash = null; store.set(k + 'me', me); V.escape(st, k); };
+    const r0 = roomOf(me.flash), sk = me.skip && me.skip[me.flash];
+    M.innerHTML = top + bar + (sk ? `<div class="fb bad"><b>Salle ${me.flash + 1} passée</b> (−${st.roomPts || 0} pts). La lettre vous est donnée pour continuer.</div>` : `<div class="fb good"><b>Salle ${me.flash + 1} réussie !</b> ${r0.win ? esc(r0.win) : ''}</div>`) + `<p class="hint">Lettre ${sk ? 'donnée' : 'gagnée'} : <b style="font-size:22px;color:var(--ink)">${esc(st.word[me.flash])}</b></p>${word}<button class="send" id="nx">${me.room >= N ? 'Vers la sortie' : 'Salle suivante'}</button>`;
+    document.getElementById('nx').onclick = () => { me.flash = null; me.rs = B.now(); store.set(k + 'me', me); V.escape(st, k); };
     up(); clearInterval(tick); tick = setInterval(up, 500); return;
   }
   if (me.room >= N) {
@@ -314,7 +319,7 @@ V.escape = (st, k) => {
   }
   M.innerHTML = top + bar + `<span class="eyebrow">${esc(r.t)}</span>${r.story ? `<div class="dossier">${r.story}</div>` : ''}<p class="q">${esc(r.q)}</p>${r.type === 'multi' ? '<p class="hint">Plusieurs réponses possibles.</p>' : ''}${ui}
     <p class="err" id="er"></p>${me.hint[j] ? `<div class="fb" style="background:var(--plum-soft)"><b>Indice :</b> ${esc(r.hint)}</div>` : ''}
-    <button class="send" id="go">Valider</button>${!me.hint[j] && r.hint ? `<button class="opt" id="hi" style="justify-content:center">Indice (+${st.hintPenalty} s)</button>` : ''}`;
+    <button class="send" id="go">Valider</button>${!me.hint[j] && r.hint ? `<button class="opt" id="hi" style="justify-content:center">Indice (+${st.hintPenalty} s)</button>` : ''}${st.skipAfter ? `<button class="opt" id="sk" style="justify-content:center" disabled></button>` : ''}`;
   document.getElementById('go').onclick = () => {
     if (left() <= 0) return;
     if (getAns()) { me.flash = j; me.room = j + 1; save(); V.escape(st, k); }
@@ -322,7 +327,12 @@ V.escape = (st, k) => {
   };
   const hi = document.getElementById('hi');
   if (hi) hi.onclick = () => { me.hint[j] = true; me.pen += st.hintPenalty; save(); V.escape(st, k); };
-  up(); clearInterval(tick); tick = setInterval(up, 500);
+  const skb = document.getElementById('sk'), since = () => B.now() - (me.rs && me.rs > (state.qStart || 0) ? me.rs : (j === 0 ? state.qStart : B.now()));
+  if (skb && !(me.rs && me.rs > (state.qStart || 0)) && j > 0) { me.rs = B.now(); store.set(k + 'me', me); }
+  const upSk = () => { if (!skb) return; const w = st.skipAfter * 1000 - since(); if (w > 0) { skb.disabled = true; skb.textContent = `Bloqués ? Passer la salle dans ${fmtT(w)}`; } else { skb.disabled = false; skb.textContent = `Passer cette salle (−${st.roomPts || 0} pts)`; } };
+  if (skb) skb.onclick = () => { if (skb.disabled || left() <= 0) return; if (!me.skip) me.skip = Array(N).fill(false); me.skip[j] = true; me.flash = j; me.room = j + 1; save(); V.escape(st, k); };
+  const up2 = () => { up(); upSk(); };
+  up2(); clearInterval(tick); tick = setInterval(up2, 500);
 };
 
 /* ---------- Enquête clinique (une réponse par équipe) ---------- */
@@ -368,7 +378,7 @@ V.tqcm = (st, k) => {
   const ph = state.phase, mine = store.get(k), t = myTeam();
   if (!t) { teamPicker("Choisissez d'abord votre équipe", () => { sig = ''; render(); }); return; }
   const top = teamTop(t);
-  if (ph === 'ready') { M.innerHTML = top + doneScreen('Préparez-vous', `La question arrive : ${st.seconds || 60} secondes pour répondre en équipe.`); return; }
+  if (ph === 'ready') { M.innerHTML = top + doneScreen('Préparez-vous', `La question arrive : ${fmtT((st.seconds || 60) * 1000)} pour répondre en équipe.`); return; }
   if (ph === 'reveal') {
     const got = mine ? mine.s : '', ok = got === st.ok;
     M.innerHTML = top + `<div class="fb ${ok ? 'good' : 'bad'}">${ok ? `Bonne réponse : +${fr(st.pts ?? 2)} points` : `Votre réponse : ${got || 'aucune'} · attendu : ${st.ok}`}</div>` +
@@ -379,10 +389,10 @@ V.tqcm = (st, k) => {
   if (mine) { M.innerHTML = top + doneScreen('Réponse envoyée', "Attendez la correction."); return; }
   if (ph !== 'open' || left() <= 0) { M.innerHTML = top + doneScreen('Temps écoulé', "Regardez l'écran."); return; }
   const set1 = new Set();
-  M.innerHTML = top + `<div class="esc-bar"><span>${esc(st.title)}</span><span class="timer" id="tm"></span><span></span></div><p class="q">${esc(st.q)}</p><p class="hint">Plusieurs réponses possibles · mettez-vous d'accord.</p>${st.items.map((x, i) => `<button class="opt" data-i="${i}"><span class="l">${L[i]}</span><span>${esc(x)}</span></button>`).join('')}<button class="send" id="go">Envoyer la réponse de l'équipe</button>`;
+  M.innerHTML = top + `<div class="esc-bar"><span>${esc(st.title)}</span><span class="timer" id="tm"></span><span></span></div><p class="q" style="font-size:18px">${esc(st.q)}</p><p class="hint">${st.count ? `Cochez ${st.count} propositions` : 'Plusieurs réponses possibles'} · mettez-vous d'accord.</p>${st.items.map((x, i) => `<button class="opt big" data-i="${i}"><span class="l">${L[i]}</span><span>${esc(x)}</span></button>`).join('')}<button class="send" id="go">Envoyer la réponse de l'équipe</button>`;
   M.querySelectorAll('.opt[data-i]').forEach((b) => b.onclick = () => { const i = +b.dataset.i; set1.has(i) ? set1.delete(i) : set1.add(i); b.classList.toggle('sel'); });
   document.getElementById('go').onclick = () => { if (left() <= 0) return; send(k, { s: [...set1].sort().map((i) => L[i]).join('') }); };
-  const up = () => { const e = document.getElementById('tm'); const l = left(); if (e) e.textContent = fmtT(l); if (l <= 0) { clearInterval(tick); sig = ''; render(); } };
+  const up = () => { const e = document.getElementById('tm'); const l = left(); if (e) e.textContent = fmtT(l); if (l <= 0) { clearInterval(tick); flashEnd('q' + state.step + state.qStart); sig = ''; render(); } };
   up(); tick = setInterval(up, 500);
 };
 V.lightning = (st, k) => {
@@ -396,7 +406,7 @@ V.lightning = (st, k) => {
   if (left() <= 0) { M.innerHTML = top + doneScreen('Temps écoulé', "Regardez l'écran."); return; }
   M.innerHTML = top + `<div class="esc-bar"><span>Manche éclair</span><span class="timer" id="tm" style="font-size:20px"></span><span></span></div><p class="q" style="font-size:17px">${esc(st.q)}</p><p class="hint">Touchez votre réponse : elle part tout de suite.</p>${st.opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="l">${L[i]}</span><span>${esc(o)}</span></button>`).join('')}`;
   M.querySelectorAll('.opt[data-i]').forEach((b) => b.onclick = () => { if (left() <= 0) return; send(k, { i: +b.dataset.i, ms: Math.max(0, B.now() - state.qStart) }); });
-  const up = () => { const e = document.getElementById('tm'); const l = left(); if (e) e.textContent = Math.max(0, Math.ceil(l / 1000)) + ' s'; if (l <= 0) { clearInterval(tick); sig = ''; render(); } };
+  const up = () => { const e = document.getElementById('tm'); const l = left(); if (e) e.textContent = Math.max(0, Math.ceil(l / 1000)) + ' s'; if (l <= 0) { clearInterval(tick); flashEnd('l' + state.step + state.qStart); sig = ''; render(); } };
   up(); tick = setInterval(up, 200);
 };
 V.scores = (st) => {

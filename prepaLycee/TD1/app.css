@@ -87,3 +87,9 @@ img.fig{display:block;max-width:100%;height:auto;background:#fff;border-radius:1
 .tbl.meth td.c.mix{background:#f6efd9;color:#8a6d23;font-weight:600}
 .memo{display:flex;flex-wrap:wrap;gap:.5em}
 .memo span{background:var(--plum-soft);color:var(--ink);border-radius:.5em;padding:.3em .7em;font-size:.85em}
+
+/* Flash plein écran de fin de chrono */
+.flash-end{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;pointer-events:none;background:#b5523b;animation:flashEnd 2.1s ease-out forwards}
+.flash-end span{color:#fff;font-weight:700;font-size:clamp(2.4rem,9vw,7rem);text-shadow:0 4px 24px rgba(0,0,0,.25)}
+@keyframes flashEnd{0%{opacity:0}8%{opacity:.96}22%{opacity:.25}36%{opacity:.96}50%{opacity:.25}64%{opacity:.96}85%{opacity:.9}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.flash-end{animation:flashEndR 2.1s linear forwards}@keyframes flashEndR{0%,85%{opacity:.95}100%{opacity:0}}}
