@@ -82,6 +82,7 @@ window.COURSE = {
     { id: 'lyso', n: 'Les Lysosomes', c: '#9a71a9' }, { id: 'centro', n: 'Les Centrosomes', c: '#2f5e88' },
     { id: 'vesi', n: 'Les Vésicules', c: '#7f9f52' }, { id: 'kine', n: 'Les Kinésines', c: '#c2a594' },
   ],
+  bigParts: [2, 5], // parties dont le texte est agrandi sur l'écran prof (« Dedans ou dehors ? », « Le saviez-vous ? »)
   parts: ['Accueil', '1 · QCM', '2 · Dedans ou dehors ?', '3 · Escape game', '4 · Enquêtes', '5 · Manche éclair'],
   steps: [
     { part: 0, kind: 'join', min: 2, title: 'Rejoindre la séance',
@@ -91,8 +92,8 @@ window.COURSE = {
       notes: ["25 élèves → 6 équipes de 4 (une de 5), formées avec les voisins : personne ne bouge.", "Chaque équipe choisit son nom à l'écran ; une équipe déjà prise est grisée sur les téléphones.", "Si une carte affiche « 2 téléphones », demande à l'équipe d'en garder un seul (c'est le meilleur score des deux qui compte)."] },
 
     /* ---------------- PARTIE 1 : QCM ratés, en équipe (1 minute chacun) ---------------- */
-    { part: 1, kind: 'tqcm', seconds: 60, pts: 7, min: 3, title: 'B1 · Synthèse et acheminement',
-      q: "Concernant la synthèse et l'acheminement des molécules, quelle(s) proposition(s) est (sont) exacte(s) ?",
+    { part: 1, kind: 'tqcm', seconds: 120, pts: 9, min: 3, count: 3, title: 'B1 · Synthèse et acheminement',
+      q: "Concernant la synthèse et l'acheminement des molécules, quelles sont les TROIS propositions EXACTES ?",
       items: ["Le monoxyde d'azote (NO) nécessite l'hydrolyse d'un ATP pour entrer dans la cellule contre son gradient.",
         "La macromolécule digérée dans le système endolysosomal fournit de petites molécules réutilisables par la cellule.",
         "L'appareil de Golgi est le site d'incorporation des produits de sécrétion volumineux avant leur exocytose.",
@@ -104,9 +105,9 @@ window.COURSE = {
         "Le Golgi enferme les produits de sécrétion dans des vésicules qui fusionnent avec la membrane.",
         "La lumière de la vésicule est un morceau d'extérieur enfermé : les sucres, toujours côté extracellulaire, y pointent (voir la partie 2).",
         "L'ancre GPI est un lipide : la protéine ne s'enfonce que partiellement dans le feuillet externe (intrinsèque extracellulaire)."],
-      notes: ["Question B1Q20 du Bilan B1 : 60 % d'erreurs.", "ATTENTION : dans Chamilo, la proposition D est corrigée FAUX. Ici elle est notée JUSTE (les sucres sont bien dans la lumière de la vésicule, qui est topologiquement l'extérieur). À trancher avant la séance ; pour revenir à la clé Chamilo, mettre ok: 'BC'.", "La D sert de transition vers la partie 2 : laisse une équipe défendre son choix avant la correction."] },
-    { part: 1, kind: 'tqcm', seconds: 60, pts: 7, min: 3, title: 'B1 · Les protéines membranaires',
-      q: "Concernant les protéines membranaires, quelles propositions sont INEXACTES ?",
+      notes: ["Question B1Q20 du Bilan B1 : 60 % d'erreurs.", "ATTENTION : dans Chamilo, la proposition D est corrigée FAUX. Ici elle est notée JUSTE (les sucres sont bien dans la lumière de la vésicule, qui est topologiquement l'extérieur). À trancher avant la séance ; pour revenir à la clé Chamilo, mettre ok: 'BC', count: 2 et « les DEUX propositions EXACTES » dans la question.", "La D sert de transition vers la partie 2 : laisse une équipe défendre son choix avant la correction."] },
+    { part: 1, kind: 'tqcm', seconds: 120, pts: 9, min: 3, count: 2, title: 'B1 · Les protéines membranaires',
+      q: "Concernant les protéines membranaires, quelles sont les DEUX propositions INEXACTES ?",
       items: ["Les protéines extrinsèques sont fixées à la surface de la membrane par des liaisons faibles.",
         "Toutes les protéines intrinsèques traversent entièrement la membrane.",
         "Les protéines intrinsèques sont insérées dans l'épaisseur de la bicouche, en contact direct avec les acides gras.",
@@ -119,22 +120,8 @@ window.COURSE = {
         "Inexacte : les sucres sont toujours côté extracellulaire, jamais côté cytosol.",
         "Exacte : extrinsèques intracellulaires ou extracellulaires."],
       notes: ["Question B1Q02 : on demande les INEXACTES, piège fréquent de lecture. Fais relire la consigne à voix haute.", "Les bonnes réponses affichées en vert sont donc les propositions FAUSSES (B et D)."] },
-    { part: 1, kind: 'tqcm', seconds: 60, pts: 7, min: 3, title: 'B2 · Golgi et tri',
-      q: "Concernant l'appareil de Golgi et le tri des protéines, quelle(s) proposition(s) est (sont) exacte(s) ?",
-      items: ["Les protéines entrent dans l'appareil de Golgi par la face trans, tournée vers la membrane plasmique.",
-        "Les enzymes lysosomales sont reconnues dans le réseau trans-golgien grâce à l'étiquette mannose-6-phosphate.",
-        "La sécrétion constitutive ne nécessite aucun signal et existe dans toutes les cellules.",
-        "L'O-glycosylation se fait sur l'azote d'une asparagine.",
-        "L'insuline est libérée par sécrétion régulée, quand la glycémie augmente."],
-      ok: 'BCE',
-      ex: ["Entrée par la face cis (convexe, côté REG), sortie par la face trans.",
-        "Le récepteur au M6P du TGN les envoie vers les lysosomes.",
-        "En continu, sans signal (ex. : collagène).",
-        "O-glycosylation : sur le OH de Ser ou Thr, dans le Golgi. L'Asn (azote N), c'est la N-glycosylation.",
-        "Stockée en granules, libérée sur signal."],
-      notes: ["EMPLACEMENT PROVISOIRE : à remplacer par la question la plus ratée du Bilan B2 (statistiques des questions dans Chamilo)."] },
-    { part: 1, kind: 'tqcm', seconds: 60, pts: 7, min: 3, title: 'B3 · Le cytosquelette',
-      q: "Concernant le cytosquelette, quelle(s) proposition(s) est (sont) exacte(s) ?",
+    { part: 1, kind: 'tqcm', seconds: 120, pts: 9, min: 3, count: 3, title: 'B3 · Le cytosquelette',
+      q: "Concernant le cytosquelette, quelles sont les TROIS propositions EXACTES ?",
       items: ["Un filament d'actine s'allonge plus vite à son extrémité (+).",
         "La polymérisation des filaments intermédiaires nécessite de l'ATP.",
         "La kinésine transporte ses cargos vers l'extrémité (+) des microtubules.",
@@ -148,8 +135,6 @@ window.COURSE = {
         "Anneau contractile = actine + myosine II."],
       notes: ["EMPLACEMENT PROVISOIRE : à remplacer par la question la plus ratée du Bilan B3."] },
 
-    { part: 1, kind: 'scores', min: 1, title: 'Classement après les QCM', legend: '7 points par QCM entièrement juste (28 points au total).' },
-
     /* ---------------- PARTIE 2 : DEDANS OU DEHORS ? ---------------- */
     { part: 2, kind: 'explain', min: 4, title: 'Dedans ou dehors ?',
       slides: [
@@ -162,24 +147,22 @@ window.COURSE = {
           pts: ["<b>Lumière</b> du RE, du Golgi, des vésicules, des endosomes et des lysosomes = côté <b>extérieur</b>", "<b>Cytosol</b> = côté intérieur : ribosomes, clathrine, moteurs, cytosquelette", "Une face de membrane <b>ne change jamais de côté</b> : bourgeonnement et fusion conservent l'orientation", "Les sucres sont toujours dans la lumière… ou dehors"],
           notes: ["C'est exactement le piège de la proposition D de B1Q20."] },
       ] },
-    { part: 2, kind: 'tap', pts: 4, min: 2, title: 'Où sont les sucres ?',
+    { part: 2, kind: 'tap', pts: 5, min: 2, title: 'Où sont les sucres ?',
       q: "Cette vésicule vient de se détacher par endocytose. Touche l'endroit où se trouvent les sucres de ses glycoprotéines.", img: 'vesicule', zone: [44, 49.5, 56, 70.5],
       ex: "Dans la lumière de la vésicule : c'est un morceau d'extérieur enfermé. Les sucres ne passent jamais du côté du cytosol.",
       notes: ["La carte des clics montre tout de suite qui place les sucres dehors (côté cytosol) : c'est l'erreur à corriger."] },
-    { part: 2, kind: 'classify', pts: 8, min: 3, title: 'Côté cytosol ou côté lumière ?',
+    { part: 2, kind: 'classify', pts: 8, min: 4, seconds: 180, title: 'Côté cytosol ou côté lumière ?',
       q: "Pour chaque élément : de quel côté de la membrane se trouve-t-il ?",
       choices: [['C', 'Côté cytosol'], ['L', 'Lumière / extérieur']],
       items: [["Les sucres d'une glycoprotéine de la membrane plasmique", 'L'], ["Les sucres d'une glycoprotéine dans une vésicule d'endocytose", 'L'], ['Le manteau de clathrine', 'C'],
         ['Les ribosomes du REG', 'C'], ["Le N-glycanne que l'OST transfère en bloc", 'L'], ['Les premiers sucres ajoutés sur le dolichol-P', 'C'],
         ['Les hydrolases acides du lysosome', 'L'], ['Les glycolipides', 'L'], ['Une kinésine qui transporte une vésicule', 'C'],
         ['Le M6P fixé sur son récepteur dans le TGN', 'L'], ['Une protéine extrinsèque intracellulaire', 'C'], ['Une protéine à ancre GPI', 'L']],
-      notes: ["Le dolichol-P est le piège : les premiers sucres sont ajoutés côté cytosol, puis flip-flop vers la lumière (fiche N-glycosylation).", "Corrige en partant des plus ratés (l'écran les trie)."] },
-
-    { part: 2, kind: 'scores', min: 1, title: 'Classement après « Dedans ou dehors ? »', legend: 'Schéma : 4 points si la zone est juste · Tri : 8 points au prorata des bonnes réponses (12 points au total).' },
+      notes: ["Le dolichol-P est le piège : les premiers sucres sont ajoutés côté cytosol, puis flip-flop vers la lumière (fiche N-glycosylation).", "Chrono de 3 min : la correction s'affiche seule à la fin (« Afficher la correction » si tout le monde a fini avant).", "Corrige en partant des plus ratés (l'écran les trie)."] },
 
     /* ---------------- PARTIE 3 : ESCAPE GAME ---------------- */
-    { part: 3, kind: 'escape', min: 16, title: "Le voyage d'une protéine", assign: true, pts: 20, roomPts: 2,
-      minutes: 13, penalty: 20, hintPenalty: 45, word: 'VESICULES',
+    { part: 3, kind: 'escape', min: 11, title: "Le voyage d'une protéine", assign: true, pts: 20, roomPts: 2,
+      minutes: 8, skipAfter: 120, penalty: 20, hintPenalty: 45, word: 'VESICULES',
       intro: "Même équipes, <b>même téléphone</b>, sans bouger : chaque équipe reçoit une protéine (2 équipes par protéine). Votre protéine doit atteindre sa destination avant la fin du chrono. Chaque salle réussie donne une lettre du mot de passe final.",
       finalQ: "Vous avez toutes les lettres : tapez le mot de passe pour ouvrir la porte de sortie !",
       routes: [
@@ -228,9 +211,10 @@ window.COURSE = {
           },
           win: "Destination atteinte !", debrief: 'Arrivée : myosine I, topologie, lysosome' },
       ],
-      notes: ["Les protéines sont attribuées automatiquement : Ribosomes et Centrosomes → hydrolase ; Golgi et Vésicules → glycoprotéine sécrétée ; Lysosomes et Kinésines → récepteur.", "Points : 20 pour une équipe sortie ; sinon 2 points par salle franchie (18 au maximum).", "Top départ = chrono de 13 min. Erreur : +20 s ; indice : +45 s. Classement = chrono + pénalités.", "Après le classement, l'écran « débrief » montre les salles qui ont bloqué : corrige-les rapidement.", "Mot de passe final : VESICULES."] },
+      notes: ["Les protéines sont attribuées automatiquement : Ribosomes et Centrosomes → hydrolase ; Golgi et Vésicules → glycoprotéine sécrétée ; Lysosomes et Kinésines → récepteur.", "Points : 20 pour une équipe sortie ; sinon 2 points par salle franchie (18 au maximum). Chaque salle passée enlève 2 points.", "Bloquée 2 min sur une salle, une équipe peut la passer : elle reçoit la lettre pour continuer, mais perd les 2 points de la salle.", "Top départ = chrono de 8 min. Erreur : +20 s ; indice : +45 s. Classement = chrono + pénalités.", "Après le classement, l'écran « débrief » montre les salles qui ont bloqué : corrige-les rapidement.", "Mot de passe final : VESICULES."] },
 
-    { part: 3, kind: 'scores', min: 1, title: "Classement après l'escape game", legend: "Escape game : 20 points si l'équipe est sortie, sinon 2 points par salle franchie." },
+    { part: 3, kind: 'scores', min: 1, title: "Classement après l'escape game", legend: "QCM 27 · Dedans ou dehors 13 · Escape game 20 (sortie), sinon 2 points par salle franchie, −2 par salle passée.",
+      notes: ["Seul classement intermédiaire du TD : fais monter le suspense, il reste les enquêtes (40 points) et la manche éclair (50 points bonus)."] },
 
     /* ---------------- PARTIE 4 : ENQUÊTES CLINIQUES ---------------- */
     /* Type « case » : le prof révèle les indices un par un ; chaque équipe peut diagnostiquer à tout moment.
@@ -251,12 +235,13 @@ window.COURSE = {
       opts: ['Tau', 'La dynéine', 'La cofiline', 'La lamine'], good: 0,
       ex: "Maladie d'Alzheimer : Tau, qui stabilise les microtubules de l'axone, s'en détache et s'accumule dans le cerveau ; c'est associé à la mort des neurones." },
     { part: 4, kind: 'case', pts: [10, 8, 6], eyebrow: 'Dossier n° 3', min: 2, title: 'La tumeur sans papiers',
-      clues: ["Une tumeur est découverte dans le foie de M. K. Mais le foie n'est peut-être pas son lieu de naissance…",
+      clues: ["Une tumeur est découverte dans le foie de M. K., mais ses cellules ne ressemblent pas à celles du foie. Au microscope, elles sont serrées les unes contre les autres et reliées par de nombreux desmosomes, comme les cellules d'un revêtement.",
         "Le labo teste les filaments intermédiaires des cellules tumorales : desmine −, GFAP −, neurofilaments −.",
         "Dernier test : kératine +."],
       q: "D'où viennent les cellules tumorales ?",
       opts: ["D'un épithélium (carcinome)", "D'un muscle", 'De cellules gliales (gliome)', 'De neurones'], good: 0,
-      ex: "Chaque tissu a ses filaments intermédiaires : kératine → épithélium (carcinome) ; desmine → muscle ; GFAP → gliome ; neurofilaments → origine neuronale." },
+      ex: "Chaque tissu a ses filaments intermédiaires : kératine → épithélium (carcinome) ; desmine → muscle ; GFAP → gliome ; neurofilaments → origine neuronale. Les desmosomes, qui ancrent les filaments de kératine, sont typiques des épithéliums.",
+      notes: ["Indice 1 réécrit pour qu'on puisse déjà répondre : desmosomes + cellules jointives = épithélium. Vérifie que les desmosomes sont bien vus dans les fiches B3 de la prépaLycée."] },
     { part: 4, kind: 'case', pts: [10, 8, 6], eyebrow: 'Dossier n° 4', min: 2, title: 'Le colis mal étiqueté',
       clues: ["Un nourrisson de 10 mois grandit mal. Ses lysosomes sont gonflés de déchets non digérés.",
         "Pourtant, ses hydrolases acides sont bien fabriquées… et on en retrouve plein dans son sang !",
@@ -265,8 +250,6 @@ window.COURSE = {
       opts: ["Sans étiquette M6P, le TGN ne les envoie pas aux lysosomes : elles sont sécrétées", "Elles n'ont pas de peptide signal", "Elles ne sont pas N-glycosylées dans le RE", 'La dynéine est bloquée'], good: 0,
       ex: "Maladie des cellules I (mucolipidose de type II) : sans M6P, les hydrolases ne sont pas triées vers les lysosomes et sortent par la voie de sécrétion. Les lysosomes, sans enzymes, accumulent des déchets.",
       notes: ["Dossier pour aller plus loin : il combine B2 (M6P, tri dans le TGN) et B1 (système endolysosomal)."] },
-    { part: 4, kind: 'scores', min: 1, title: 'Classement avant la manche éclair', legend: 'Total sur 100 : QCM 28 · Dedans ou dehors 12 · Escape game 20 · Enquêtes 40. Il reste une manche bonus de 50 points…',
-      notes: ["Fais monter le suspense : rien n'est joué, la dernière manche vaut 50 points."] },
 
     /* ---------------- PARTIE 5 : MANCHE ÉCLAIR (bonus, au-delà du cours) ---------------- */
     { part: 5, kind: 'explain', min: 2, title: 'Le saviez-vous ?',
@@ -280,8 +263,10 @@ window.COURSE = {
       opts: ["Le fuseau de division, fait de microtubules, ne peut plus se réorganiser pour séparer les chromosomes", "L'anneau d'actine et de myosine II ne peut plus se former", "Les filaments intermédiaires du noyau se dissolvent", "La cellule ne peut plus fabriquer d'ATP"], good: 0,
       ex: "Le fuseau de division est fait de microtubules qui doivent sans cesse pousser et rétrécir (instabilité dynamique) pour capturer puis séparer les chromosomes. Stabilisés par le taxol, ils sont figés : la division s'arrête.",
       notes: ["20 secondes, un seul clic : la réponse part dès que l'équipe touche une proposition.", "Points selon l'ordre des bonnes réponses : 50, 40, 30, 20, 10, 10 ; 0 si faux."] },
-    { part: 5, kind: 'scores', min: 2, title: 'Classement final', legend: 'Sur 100 + manche éclair (jusqu\'à 50 points bonus).',
+    { part: 5, kind: 'scores', min: 2, title: 'Classement final', legend: 'Sur 100 (QCM 27 · Dedans ou dehors 13 · Escape game 20 · Enquêtes 40) + manche éclair (jusqu\'à 50 points bonus).',
       notes: ["Annonce le podium en commençant par la 3e place."] },
+    { part: 5, kind: 'thanks', min: 1, title: 'Merci pour votre attention !', sub: 'BONNES RÉVISIONS',
+      notes: ["Une kinésine porte une vésicule jusqu'à la membrane : exocytose… des lettres MERCI !"] },
 
   ],
 };
