@@ -88,7 +88,7 @@ window.COURSE = {
     { part: 0, kind: 'join', min: 2, title: 'Rejoindre la séance',
       notes: ["Seul le téléphone de chaque équipe a besoin de scanner le QR code (6 téléphones)."] },
     { part: 0, kind: 'teams', min: 2, title: 'Formez vos 6 équipes', q: "Choisissez votre équipe",
-      rules: 'Total sur 100 : QCM 28 pts (7 par QCM) · Dedans ou dehors 12 pts · Escape game 20 pts · Enquêtes 40 pts',
+      rules: 'Total sur 100 : QCM 27 pts (9 par QCM) · Dedans ou dehors 13 pts · Escape game 20 pts · Enquêtes 40 pts + manche éclair (jusqu\'à 50 pts bonus)',
       notes: ["25 élèves → 6 équipes de 4 (une de 5), formées avec les voisins : personne ne bouge.", "Chaque équipe choisit son nom à l'écran ; une équipe déjà prise est grisée sur les téléphones.", "Si une carte affiche « 2 téléphones », demande à l'équipe d'en garder un seul (c'est le meilleur score des deux qui compte)."] },
 
     /* ---------------- PARTIE 1 : QCM ratés, en équipe (1 minute chacun) ---------------- */
