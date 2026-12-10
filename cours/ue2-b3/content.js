@@ -406,6 +406,67 @@
     s += T(450, 300, "Une amorce dessinée sous un brin s'hybride sur ce brin · la flèche va de son extrémité 5' vers son extrémité 3'", { fs: 13, fill: K.mute });
     return svgWrap('0 0 900 315', s);
   }
+
+  /* ---------- PCR : les fragments trop longs deviennent négligeables ---------- */
+  function figLongs() {
+    const W = 170, tA = 60, tB = 110, cM = '#8ea3b5', cL = '#2f6fa8', cE = K.ko;
+    const line = (x, y, a, b, c, dash) => `<path d="M${x + a} ${y} H${x + b}" stroke="${c}" stroke-width="7" stroke-linecap="butt"${dash ? ' stroke-dasharray="7 4"' : ''}/>`;
+    const tgt = (x, y) => `<path d="M${x + tA} ${y} H${x + tB}" stroke="${cE}" stroke-width="7" opacity=".55"/>`;
+    const mol = {
+      ml: (x, y) => line(x, y, 0, W, cM) + tgt(x, y) + line(x, y + 11, tA, W, cL),
+      le: (x, y) => line(x, y, tA, W, cL) + line(x, y + 11, tA, tB, cE),
+      ee: (x, y) => line(x, y, tA, tB, cE) + line(x, y + 11, tA, tB, cE),
+    };
+    const lab = { ml: 'matrice + brin long', le: 'brin long + brin exact', ee: 'taille exacte' };
+    const rows = [['Cycle 1', [['ml', 2]]], ['Cycle 2', [['ml', 2], ['le', 2]]], ['Cycle 3', [['ml', 2], ['le', 4], ['ee', 2]]]];
+    let s = '';
+    s += line(40, 26, 0, 40, cM) + T(90, 31, 'ADN de départ', { fs: 13, a: 'start' });
+    s += line(240, 26, 0, 40, cL) + T(290, 31, 'brin trop long (dépasse la cible)', { fs: 13, a: 'start' });
+    s += line(540, 26, 0, 40, cE) + T(590, 31, 'brin de taille exacte (d\'une amorce à l\'autre)', { fs: 13, a: 'start' });
+    rows.forEach(([c, items], r) => {
+      const y = 85 + r * 72;
+      s += T(30, y + 10, c, { fs: 16, fw: 700, a: 'start' });
+      items.forEach(([t, n], i) => {
+        const x = 140 + i * 250;
+        s += mol[t](x, y) + T(x + (t === 'ee' ? tB : W) + 12, y + 10, '× ' + n, { fs: 16, fw: 700, a: 'start', fill: t === 'ee' ? cE : K.ink });
+        s += T(x + (t === 'ee' ? (tA + tB) / 2 : W / 2), y + 36, lab[t], { fs: 12, fill: t === 'ee' ? cE : K.mute, fw: t === 'ee' ? 700 : 500 });
+      });
+    });
+    s += `<rect x="30" y="300" width="840" height="64" rx="12" fill="#f4f1ea"/>`;
+    s += T(450, 326, 'Cycle 25 : 33 millions de copies de taille exacte… pour seulement 50 fragments trop longs', { fs: 16, fw: 700, fill: cE });
+    s += T(450, 350, 'Les fragments trop longs restent dans le tube, mais ils deviennent négligeables', { fs: 14.5, fill: K.ink });
+    return svgWrap('0 0 900 375', s);
+  }
+
+  /* ---------- Séquençage : l'électrophorèse capillaire ---------- */
+  function figCapillaire() {
+    const css = `<style>.cap-b{animation:capb 6s linear infinite}@keyframes capb{from{transform:translateX(-260px)}to{transform:translateX(390px)}}@media (prefers-reduced-motion:reduce){.cap-b{animation:none}}</style>`;
+    const seq = 'CATTCAGTG';
+    let s = css;
+    // 1. le tube de réaction
+    s += T(95, 40, '1 · Une réaction', { fs: 15, fw: 700 }) + T(95, 60, '4 ddNTP fluorescents', { fs: 12.5, fill: K.mute });
+    s += `<path d="M65 80 V190 Q65 220 95 220 Q125 220 125 190 V80" stroke="${K.ink}" stroke-width="3" fill="#f4f1ea"/>`;
+    ['A', 'C', 'G', 'T', 'C', 'A', 'T', 'G'].forEach((b, i) => { s += `<rect x="${76 + (i % 2) * 24}" y="${110 + Math.floor(i / 2) * 22}" width="${14 + (i * 7) % 12}" height="6" rx="3" fill="${BC[b]}"/>`; });
+    s += arrowR(135, 150, 185, K.sage, 3);
+    // 2. le capillaire
+    s += T(395, 40, '2 · Électrophorèse capillaire', { fs: 15, fw: 700 }) + T(395, 60, 'les fragments migrent dans un tube très fin', { fs: 12.5, fill: K.mute });
+    s += `<rect x="195" y="138" width="400" height="24" rx="12" fill="#eef1f4" stroke="#8ea3b5" stroke-width="2"/>`;
+    s += `<clipPath id="capclip"><rect x="197" y="140" width="396" height="20" rx="10"/></clipPath>`;
+    s += `<g clip-path="url(#capclip)"><g class="cap-b">${seq.split('').map((b, i) => `<rect x="${215 + i * 30}" y="143" width="9" height="14" rx="2" fill="${BC[b]}"/>`).join('')}</g></g>`;
+    s += arrowR(250, 195, 540, K.mute, 2) + T(395, 220, 'les plus petits fragments arrivent en premier', { fs: 12.5, fill: K.mute });
+    // 3. laser et détecteur
+    s += `<rect x="600" y="120" width="34" height="60" rx="6" fill="${K.ink}"/>` + `<path d="M617 92 V138" stroke="#2fa84f" stroke-width="3" stroke-dasharray="5 3"/>`;
+    s += T(617, 84, 'laser', { fs: 12.5, fw: 700 }) + T(617, 200, 'détecteur', { fs: 12.5, fw: 700 });
+    s += arrowR(642, 150, 680, K.sage, 3);
+    // 4. l'ordinateur
+    s += T(785, 40, '3 · L\'ordinateur lit', { fs: 15, fw: 700 }) + T(785, 60, 'un pic de couleur par base', { fs: 12.5, fill: K.mute });
+    s += `<rect x="690" y="80" width="190" height="130" rx="10" fill="#fff" stroke="${K.ink}" stroke-width="3"/><path d="M760 210 L750 232 H820 L810 210" fill="${K.ink}"/>`;
+    seq.slice(0, 6).split('').forEach((b, i) => { const x = 712 + i * 29, h = 48 + (i * 13) % 22;
+      s += `<path d="M${x - 12} 190 C ${x - 5} 190, ${x - 5} ${190 - h}, ${x} ${190 - h} C ${x + 5} ${190 - h}, ${x + 5} 190, ${x + 12} 190" stroke="${BC[b]}" stroke-width="3" fill="none"/>` + T(x, 180 - h, b, { fs: 13, fw: 700, fill: BC[b] }); });
+    s += `<rect x="110" y="262" width="680" height="54" rx="12" fill="#f4f1ea"/>` + T(450, 296, 'Automatique et beaucoup plus rapide que le gel : environ 3 h au lieu de 6 à 8 h', { fs: 16, fw: 700, fill: K.ok });
+    return svgWrap('0 0 900 330', s);
+  }
+  FIGS.longs = figLongs; FIGS.capillaire = figCapillaire;
   FIGS.amorces_gene = figAmorcesGene;
   FIGS.thermo = figThermo;
   FIGS.rt = figRT; FIGS.ligase = figLigase; FIGS.tubes = figTubes;
@@ -451,9 +512,7 @@ window.COURSE = {
   { "part": 2, "kind": "explain", "min": 3, "title": "2. Clonage in vivo",
     "slides": [
      { "t": "2. Clonage in vivo : dans une bactérie", "anim": "clonage",
-       "notes": ["Poly : le clonage bactérien (années 70) repose sur le plasmide, qui se réplique indépendamment du chromosome en plusieurs copies, et sur les divisions rapides des bactéries."] },
-     { "t": "Le plasmide pUC19", "fig": "plasmide",
-       "notes": ["Insiste sur le gène de sélection (antibiotique) et le gène rapporteur (lacZ)."] }
+       "notes": ["Poly : le clonage bactérien (années 70) repose sur le plasmide, qui se réplique indépendamment du chromosome en plusieurs copies, et sur les divisions rapides des bactéries."] }
     ] },
   { "part": 2, "kind": "order", "min": 2, "title": "Remets le clonage dans l'ordre",
     "q": "Classe les étapes du clonage in vivo.",
@@ -479,6 +538,8 @@ window.COURSE = {
        "notes": ["Exemple repris du poly (diapo 20)."] },
      { "t": "b. Technique : un cycle de PCR", "anim": "pcr",
        "notes": ["Hors poly (ton cours) : environ 1 min par étape.", "Poly : cycle 25 = 33 millions de copies exactes et 50 fragments de taille variable."] },
+     { "t": "b. Les fragments trop longs deviennent négligeables", "fig": "longs",
+       "notes": ["Au cycle 1, chaque brin neuf part de l'amorce et va jusqu'au bout de la matrice : il est trop long.", "Au cycle 2, une copie faite sur un brin long s'arrête au bout de ce brin, donc à l'autre amorce : premier brin de taille exacte.", "Au cycle 3 apparaissent les 2 premières molécules de taille exacte (double brin).", "Poly : cycle 25 = 33 millions de copies exactes et 50 fragments de taille variable. Les fragments longs ne sont pas éliminés : ils deviennent négligeables."] },
      { "t": "c. Résultats", "table": "pcrres",
        "memo": ["2ⁿ molécules après n cycles", "seulement 2n fragments de taille variable", "Cycle 25 (poly) : 33 millions de copies exactes, 50 de taille variable"],
        "notes": ["Tableau de ton cours (hors poly), à 3 min par cycle."] },
@@ -535,18 +596,18 @@ window.COURSE = {
     "slides": [
      { "t": "3. Lire le gel", "anim": "gel",
        "notes": ["Le piège classique : la séquence lue sur le gel est celle du brin synthétisé, pas de la matrice."] },
-     { "t": "3. Améliorations et lecture d'une mutation", "fig": "chromato",
-       "pts": ["ddNTP <b>fluorescents</b> · <b>électrophorèse capillaire</b> · analyse informatique · lecture de <mark>1000 pb maximum</mark>",
-               "<b>Homozygote</b> : un seul pic, autre base · <b>hétérozygote</b> : 2 pics superposés (N)"] }
+     { "t": "3. Amélioration : l'électrophorèse capillaire", "fig": "capillaire",
+       "pts": ["ddNTP <b>fluorescents</b> · <b>électrophorèse capillaire</b> · analyse informatique · lecture de <mark>1000 pb maximum</mark>"],
+       "notes": ["Poly : ddNTP fluorescents, électrophorèse capillaire, analyse informatique, 1000 pb maximum.", "Hors poly : une seule réaction grâce aux 4 couleurs, le laser et le détecteur.", "Durées (3 h contre 6 à 8 h) reprises de ton tableau du séquençage haut débit."] }
     ] },
-  { "part": 5, "kind": "poll", "min": 3, "title": "Lis le gel",
+  { "part": 5, "kind": "poll", "min": 3, "seconds": 180, "title": "Lis le gel",
     "q": "Voici un gel de séquençage Sanger. Quelle est la séquence du brin matrice ?",
     "fig": "gelquiz",
     "opts": ["5'-AGTCCATG-3'", "5'-TCAGGTAC-3'", "5'-CATGGACT-3'", "5'-GTACCTGA-3'"],
     "good": 2,
     "ex": "De bas en haut, on lit le brin synthétisé : 5'-AGTCCATG-3' (piège A). La matrice est son complémentaire antiparallèle : 3'-TCAGGTAC-5', soit 5'-CATGGACT-3'.",
     "notes": ["B = complémentaire écrit dans le mauvais sens ; D = lecture de haut en bas.", "Fais-les écrire sur la fiche avant de voter."] },
-  { "part": 5, "kind": "peer", "min": 3, "seconds": 180, "title": "Vote, analyse, revote",
+  { "part": 5, "kind": "peer", "min": 3, "title": "Vote, analyse, revote",
     "q": "Quelle(s) est (sont) la (les) proposition(s) juste(s) ?",
     "items": ["Un ddNTP ne possède pas de groupement 3'-OH : son incorporation arrête la synthèse.",
               "Chaque réaction de séquençage contient les 4 dNTP en excès et un seul type de ddNTP marqué.",
