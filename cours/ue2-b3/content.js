@@ -409,33 +409,41 @@
 
   /* ---------- PCR : les fragments trop longs deviennent négligeables ---------- */
   function figLongs() {
-    const W = 170, tA = 60, tB = 110, cM = '#8ea3b5', cL = '#2f6fa8', cE = K.ko;
-    const line = (x, y, a, b, c, dash) => `<path d="M${x + a} ${y} H${x + b}" stroke="${c}" stroke-width="7" stroke-linecap="butt"${dash ? ' stroke-dasharray="7 4"' : ''}/>`;
-    const tgt = (x, y) => `<path d="M${x + tA} ${y} H${x + tB}" stroke="${cE}" stroke-width="7" opacity=".55"/>`;
-    const mol = {
-      ml: (x, y) => line(x, y, 0, W, cM) + tgt(x, y) + line(x, y + 11, tA, W, cL),
-      le: (x, y) => line(x, y, tA, W, cL) + line(x, y + 11, tA, tB, cE),
-      ee: (x, y) => line(x, y, tA, tB, cE) + line(x, y + 11, tA, tB, cE),
-    };
-    const lab = { ml: 'matrice + brin long', le: 'brin long + brin exact', ee: 'taille exacte' };
-    const rows = [['Cycle 1', [['ml', 2]]], ['Cycle 2', [['ml', 2], ['le', 2]]], ['Cycle 3', [['ml', 2], ['le', 4], ['ee', 2]]]];
+    // simulation réelle des cycles : chaque brin = [début, fin] ; cible entre tA et tB
+    const W = 100, tA = 36, tB = 66, cM = '#8ea3b5', cL = '#2f6fa8', cE = K.ko;
+    let mols = [{ t: [0, W], b: [0, W] }];
+    const rows = [mols];
+    for (let c = 1; c <= 3; c++) {
+      const next = [];
+      mols.forEach((m) => { next.push({ t: m.t, b: [m.t[0], tB] }); next.push({ t: [tA, m.b[1]], b: m.b }); });
+      mols = next; rows.push(mols);
+    }
+    const col = (st) => (st[0] === 0 && st[1] === W ? cM : st[0] === tA && st[1] === tB ? cE : cL);
+    const exact = (m) => m.t[0] === tA && m.t[1] === tB && m.b[0] === tA && m.b[1] === tB;
+    const seg = (x, y, st) => `<path d="M${x + st[0]} ${y} H${x + st[1]}" stroke="${col(st)}" stroke-width="8"/>` + (col(st) === cM ? `<path d="M${x + tA} ${y} H${x + tB}" stroke="${cE}" stroke-width="8" opacity=".45"/>` : '');
     let s = '';
-    s += line(40, 26, 0, 40, cM) + T(90, 31, 'ADN de départ', { fs: 13, a: 'start' });
-    s += line(240, 26, 0, 40, cL) + T(290, 31, 'brin trop long (dépasse la cible)', { fs: 13, a: 'start' });
-    s += line(540, 26, 0, 40, cE) + T(590, 31, 'brin de taille exacte (d\'une amorce à l\'autre)', { fs: 13, a: 'start' });
-    rows.forEach(([c, items], r) => {
-      const y = 85 + r * 72;
-      s += T(30, y + 10, c, { fs: 16, fw: 700, a: 'start' });
-      items.forEach(([t, n], i) => {
-        const x = 140 + i * 250;
-        s += mol[t](x, y) + T(x + (t === 'ee' ? tB : W) + 12, y + 10, '× ' + n, { fs: 16, fw: 700, a: 'start', fill: t === 'ee' ? cE : K.ink });
-        s += T(x + (t === 'ee' ? (tA + tB) / 2 : W / 2), y + 36, lab[t], { fs: 12, fill: t === 'ee' ? cE : K.mute, fw: t === 'ee' ? 700 : 500 });
+    s += `<path d="M40 24 H80" stroke="${cM}" stroke-width="7"/>` + T(90, 29, 'ADN de départ', { fs: 16, a: 'start' });
+    s += `<path d="M240 24 H280" stroke="${cL}" stroke-width="7"/>` + T(290, 29, 'brin trop long (dépasse la cible)', { fs: 16, a: 'start' });
+    s += `<path d="M580 24 H620" stroke="${cE}" stroke-width="7"/>` + T(630, 29, 'brin de la bonne taille (d\'une amorce à l\'autre)', { fs: 16, a: 'start' });
+    rows.forEach((ms, n) => {
+      const y = 72 + n * 64;
+      s += T(20, y + 10, n ? `Cycle ${n}` : 'Départ', { fs: 18, fw: 700, a: 'start' });
+      ms.forEach((m, i) => {
+        const x = 125 + i * 120, ex = exact(m);
+        s += `<rect x="${x - 8}" y="${y - 13}" width="${W + 16}" height="37" rx="7" fill="${ex ? '#f7e6e1' : '#fff'}" stroke="${ex ? cE : '#c9d6e2'}" stroke-width="${ex ? 2.5 : 1.5}"/>`;
+        s += seg(x, y, m.t) + seg(x, y + 11, m.b);
       });
+      if (n) {
+        const tot = 2 ** n, lg = 2 * n, ok = tot - lg;
+        s += T(1100, y + 2, `${tot} ADN`, { fs: 18, fw: 700, a: 'start' });
+        s += T(1100, y + 21, `${lg} grands`, { fs: 15, fill: cL, fw: 700, a: 'start' }) + T(1182, y + 21, `${ok} bons`, { fs: 15, fill: cE, fw: 700, a: 'start' });
+      }
     });
-    s += `<rect x="30" y="300" width="840" height="64" rx="12" fill="#f4f1ea"/>`;
-    s += T(450, 326, 'Cycle 25 : 33 millions de copies de taille exacte… pour seulement 50 fragments trop longs', { fs: 16, fw: 700, fill: cE });
-    s += T(450, 350, 'Les fragments trop longs restent dans le tube, mais ils deviennent négligeables', { fs: 14.5, fill: K.ink });
-    return svgWrap('0 0 900 375', s);
+    const tile = (x, w, f, lab, c, bg) => `<rect x="${x}" y="342" width="${w}" height="110" rx="14" fill="${bg}"/>` + T(x + w / 2, 398, f, { fs: 46, fw: 800, fill: c }) + T(x + w / 2, 434, lab, { fs: 18, fw: 600, fill: c });
+    s += T(20, 330, 'Après n cycles :', { fs: 18, fw: 700, a: 'start' });
+    s += tile(20, 390, '2ⁿ', 'ADN au total', K.ink, '#eef0e9') + tile(435, 390, '2n', 'ADN de grande taille', cL, '#e3eef8') + tile(850, 390, '2ⁿ − 2n', 'fragments de la bonne taille', cE, '#f7e6e1');
+    s += T(630, 490, 'Cycle 25 : 2²⁵ ≈ 33 millions de bons fragments pour seulement 50 de grande taille : ils deviennent négligeables', { fs: 19, fw: 700, fill: cE });
+    return svgWrap('0 0 1260 510', s);
   }
 
   /* ---------- Séquençage : l'électrophorèse capillaire ---------- */
@@ -539,7 +547,7 @@ window.COURSE = {
      { "t": "b. Technique : un cycle de PCR", "anim": "pcr",
        "notes": ["Hors poly (ton cours) : environ 1 min par étape.", "Poly : cycle 25 = 33 millions de copies exactes et 50 fragments de taille variable."] },
      { "t": "b. Les fragments trop longs deviennent négligeables", "fig": "longs",
-       "notes": ["Au cycle 1, chaque brin neuf part de l'amorce et va jusqu'au bout de la matrice : il est trop long.", "Au cycle 2, une copie faite sur un brin long s'arrête au bout de ce brin, donc à l'autre amorce : premier brin de taille exacte.", "Au cycle 3 apparaissent les 2 premières molécules de taille exacte (double brin).", "Poly : cycle 25 = 33 millions de copies exactes et 50 fragments de taille variable. Les fragments longs ne sont pas éliminés : ils deviennent négligeables."] },
+       "notes": ["Toutes les molécules sont dessinées, cycle par cycle : au cycle 1 et 2, aucune n'a encore la bonne taille ; les 2 premières apparaissent au cycle 3 (fond rouge).", "Formules de ton cours : 2ⁿ ADN au total, 2n de grande taille, donc 2ⁿ − 2n bons fragments.", "Poly : cycle 25 = 33 millions de copies exactes et 50 fragments de taille variable. Les fragments longs ne sont pas éliminés : ils deviennent négligeables."] },
      { "t": "c. Résultats", "table": "pcrres",
        "memo": ["2ⁿ molécules après n cycles", "seulement 2n fragments de taille variable", "Cycle 25 (poly) : 33 millions de copies exactes, 50 de taille variable"],
        "notes": ["Tableau de ton cours (hors poly), à 3 min par cycle."] },
